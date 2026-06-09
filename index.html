@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎬 영화 포스터 페어틀 메이커 (Cinematic Pair-Board Maker)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;700&family=Gowun+Batang:wght@400;700&family=Orbitron:wght@500;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* 기본 스타일 초기화 */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 헤더 스타일 */
+        header {
+            background-color: #161b22;
+            padding: 12px 20px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        header h1 {
+            font-size: 16px;
+            color: #f0f6fc;
+            font-weight: 700;
+        }
+        header h1 span { color: #58a6ff; }
+        .github-btn {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        /* 메인 레이아웃 (기본: PC 가로 배열 / 모바일: 세로 배열) */
+        main {
+            display: flex;
+            flex-direction: row;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 좌측 편집 패널 */
+        .control-panel {
+            width: 400px;
+            background-color: #161b22;
+            border-right: 1px solid #30363d;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #30363d;
+            background-color: #0d1117;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: #8b949e;
+            padding: 15px 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+        }
+        .tab-btn.active {
+            color: #58a6ff;
+            border-bottom: 2px solid #58a6ff;
+            background-color: #161b22;
+        }
+        .tab-content {
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .tab-content.active { display: flex; }
+
+        /* 입력 폼 스타일 */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        label {
+            font-size: 12px;
+            color: #8b949e;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        input[type="text"], select {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            color: #f0f6fc;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        /* 업로드 영역 */
+        .upload-box {
+            border: 2px dashed #30363d;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            background-color: #0d1117;
+        }
+        .upload-box i { font-size: 24px; color: #8b949e; margin-bottom: 8px; }
+        .upload-box p { font-size: 12px; color: #8b949e; }
+        .upload-box input { display: none; }
+
+        /* 스티커 그리드 목록 */
+        .sticker-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .sticker-thumb-wrapper {
+            position: relative;
+            aspect-ratio: 1;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sticker-thumb { max-width: 80%; max-height: 80%; object-fit: contain; }
+        .delete-sticker-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(248,81,73,0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 스티커 조작 관리자 툴박스 */
+        .sticker-action-box {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .action-btn {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .action-btn.danger { color: #f85149; }
+
+        /* 저장 구역 고정 하단바 */
+        .panel-footer {
+            margin-top: auto;
+            padding: 15px 20px;
+            border-top: 1px solid #30363d;
+            background-color: #161b22;
+            position: sticky;
+            bottom: 0;
+            z-index: 100;
+        }
+        .save-btn {
+            width: 100%;
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* 우측 캔버스 작업 공간 */
+        .workspace {
+            flex: 1;
+            background-color: #0d1117;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: auto;
+            position: relative;
+        }
+
+        /* 실시간 영화 포스터 본체 (모바일 대응 유동적 크기 조절 추가) */
+        .poster-canvas-wrapper {
+            max-width: 100%;
+            max-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .poster-canvas {
+            width: 450px;
+            height: 600px;
+            background-color: #000;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7);
+            border-radius: 6px;
+            overflow: hidden;
+            user-select: none;
+            flex-shrink: 0;
+            transform-origin: center center;
+        }
+        .poster-bg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0.8;
+            display: none;
+        }
+        .poster-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 40%, transparent 60%, rgba(0,0,0,0.95) 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* 텍스트 컴포넌트 레이어 */
+        .poster-text-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px 30px;
+            z-index: 3;
+            pointer-events: none;
+            text-align: center;
+            font-family: 'Bebas Neue', sans-serif;
+        }
+        .poster-tagline {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #e5e5e5;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .poster-main-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        .poster-title {
+            font-size: 34px;
+            font-weight: 900;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            text-shadow: 0 3px 8px rgba(0,0,0,0.9);
+            width: 100%;
+            word-wrap: break-word;
+        }
+        .poster-divider { width: 30px; height: 1px; background-color: rgba(255,255,255,0.4); }
+        .poster-credits {
+            font-size: 8px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 1.4;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+            max-width: 95%;
+        }
+
+        /* 포스터 내에 생성되는 스티커 요소 */
+        .placed-sticker {
+            position: absolute;
+            width: 80px;
+            cursor: move;
+            z-index: 10;
+            transform-origin: center center;
+            border: 1px dashed transparent;
+            padding: 4px;
+            touch-action: none; /* 모바일 브라우저 기본 스크롤 방지 */
+        }
+        .placed-sticker img { width: 100%; display: block; pointer-events: none; }
+        .placed-sticker.selected { border-color: #58a6ff; background-color: rgba(88,166,255,0.1); }
+
+        .canvas-notice {
+            margin-bottom: 10px;
+            background: rgba(22,27,34,0.85);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            border: 1px solid #30363d;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-align: center;
+        }
+
+        /* 📱 모바일 환경 반응형 스타일 미디어 쿼리 (화면 폭 768px 이하) */
+        @media (max-width: 768px) {
+            body { overflow-y: auto; height: auto; }
+            main { flex-direction: column-reverse; height: auto; overflow: visible; }
+            .control-panel { width: 100%; border-right: none; border-top: 1px solid #30363d; height: auto; overflow: visible; }
+            .workspace { height: 70vh; min-height: 500px; flex-shrink: 0; padding: 10px; }
+            header { padding: 10px; }
+            header h1 { font-size: 14px; }
+            /* 모바일 화면 안에 포스터가 쏙 들어오도록 CSS Scale 축소 자동 계산 */
+            .poster-canvas { transform: scale(0.75); } 
+            @media (max-width: 400px) {
+                .poster-canvas { transform: scale(0.65); }
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <h1>🎬 Cinematic <span>Pair-Board</span></h1>
+        <button class="github-btn" onclick="connectGithub()"><i class="fab fa-github"></i> 연동</button>
+    </header>
+
+    <main>
+        <div class="control-panel">
+            <div class="tabs">
+                <button class="tab-btn active" id="btn-text-tab" onclick="switchTab(event, 'text-tab')"><i class="fas fa-font"></i> 텍스트</button>
+                <button class="tab-btn" id="btn-image-tab" onclick="switchTab(event, 'image-tab')"><i class="fas fa-image"></i> 배경</button>
+                <button class="tab-btn" id="btn-sticker-tab" onclick="switchTab(event, 'sticker-tab')"><i class="fas fa-face-smile"></i> 스티커</button>
+            </div>
+
+            <div id="text-tab" class="tab-content active">
+                <div class="form-group">
+                    <label>메인 타이틀</label>
+                    <input type="text" id="input-title" value="THE REFACTORING" oninput="updateText()">
+                </div>
+                <div class="form-group">
+                    <label>서브 카피 문구</label>
+                    <input type="text" id="input-tagline" value="A TRUE STORY OF CLEAN CODE AND PAIR DEV" oninput="updateText()">
+                </div>
+                <div class="form-group">
+                    <label>하단 무비 크레딧</label>
+                    <input type="text" id="input-credits" value="DIRECTED BY HONG GILDONG  •  STARRING LEE CHULSOO  •  PRODUCED BY REPOSITORY-NAME" oninput="updateText()">
+                </div>
+                <div class="form-group">
+                    <label>폰트 변경</label>
+                    <select id="select-font" onchange="updateFont()">
+                        <option value="'Bebas Neue', sans-serif">웅장한 헐리우드형 고딕 (Bebas Neue)</option>
+                        <option value="'Nanum Myeongjo', serif">클래식 감성 명조 (나눔명조)</option>
+                        <option value="'Gowun Batang', serif">따뜻한 아날로그 독립영화 (고운바탕)</option>
+                        <option value="'Orbitron', sans-serif">SF 사이버펑크 테크 (Orbitron)</option>
+                        <option value="'Noto Sans KR', sans-serif">모던 심플 정갈한 고딕 (Noto Sans)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="image-tab" class="tab-content">
+                <div class="form-group">
+                    <label>포스터 배경 이미지</label>
+                    <div class="upload-box" onclick="document.getElementById('bg-uploader').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>직접 찍은 사진 업로드</p>
+                        <input type="file" id="bg-uploader" accept="image/*" onchange="uploadBackground(event)">
+                    </div>
+                </div>
+            </div>
+
+            <div id="sticker-tab" class="tab-content">
+                <div class="form-group">
+                    <label>커스텀 투명 스티커 추가</label>
+                    <div class="upload-box" onclick="document.getElementById('sticker-uploader').click()">
+                        <i class="fas fa-plus-circle"></i>
+                        <p>투명 배경(PNG) 이미지 선택</p>
+                        <input type="file" id="sticker-uploader" accept="image/png" onchange="uploadSticker(event)">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>마이 스티커 목록 (터치 시 추가)</label>
+                    <div class="sticker-gallery" id="sticker-gallery-container">
+                        <div class="sticker-thumb-wrapper" onclick="addStickerToCanvas('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%2358a6ff\'><path d=\'M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.38-1.99 1.02-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.02 1.6 1.02 2.69 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z\'/></svg>')">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#58a6ff" style="width: 35px; height: 35px;"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.38-1.99 1.02-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.02 1.6 1.02 2.69 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sticker-action-box" id="sticker-control-panel">
+                    <label><i class="fas fa-sliders-h"></i> 선택된 스티커 제어</label>
+                    <div class="form-group">
+                        <label style="font-size:11px;">크기 조절</label>
+                        <input type="range" id="scale-slider" min="30" max="300" value="80" oninput="controlSticker()">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:11px;">각도 회전</label>
+                        <input type="range" id="rotate-slider" min="0" max="360" value="0" oninput="controlSticker()">
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="adjustLayer('forward')">앞으로</button>
+                        <button class="action-btn" onclick="adjustLayer('backward')">뒤로</button>
+                    </div>
+                    <button class="action-btn danger" onclick="deleteSelectedSticker()"><i class="fas fa-trash-alt"></i> 스티커 삭제</button>
+                </div>
+            </div>
+
+            <div class="panel-footer">
+                <button class="save-btn" onclick="downloadPoster()"><i class="fas fa-download"></i> 영화 포스터 저장</button>
+            </div>
+        </div>
+
+        <div class="workspace" id="workspace-area" onclick="deselectAllStickers(event)">
+            <div class="canvas-notice"><i class="fas fa-info-circle"></i> 스티커를 터치 드래그로 이동하세요.</div>
+            
+            <div class="poster-canvas-wrapper">
+                <div class="poster-canvas" id="movie-poster">
+                    <img id="poster-bg-img" class="poster-bg" src="" alt="Background">
+                    <div class="poster-overlay"></div>
+                    
+                    <div class="poster-text-layer">
+                        <div class="poster-tagline" id="view-tagline">A TRUE STORY OF CLEAN CODE AND PAIR DEV</div>
+                        <div class="poster-main-bottom">
+                            <div class="poster-title" id="view-title">THE REFACTORING</div>
+                            <div class="poster-divider"></div>
+                            <div class="poster-credits" id="view-credits">DIRECTED BY HONG GILDONG  •  STARRING LEE CHULSOO  •  PRODUCED BY REPOSITORY-NAME</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let activeSticker = null;
+        let isDragging = false;
+        let startX, startY;
+
+        // 탭 전환 기능
+        function switchTab(e, tabId) {
+            if(e) e.preventDefault();
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if(e && e.currentTarget) e.currentTarget.classList.add('active');
+            const targetContent = document.getElementById(tabId);
+            if(targetContent) targetContent.classList.add('active');
+        }
+
+        function updateText() {
+            document.getElementById('view-title').innerText = document.getElementById('input-title').value;
+            document.getElementById('view-tagline').innerText = document.getElementById('input-tagline').value;
+            document.getElementById('view-credits').innerText = document.getElementById('input-credits').value;
+        }
+
+        function updateFont() {
+            const selectedFont = document.getElementById('select-font').value;
+            document.querySelector('.poster-text-layer').style.fontFamily = selectedFont;
+        }
+
+        function uploadBackground(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const bgImg = document.getElementById('poster-bg-img');
+                    bgImg.src = e.target.result;
+                    bgImg.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function uploadSticker(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const gallery = document.getElementById('sticker-gallery-container');
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'sticker-thumb-wrapper';
+                    wrapper.onclick = function() { addStickerToCanvas(e.target.result); };
+                    
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'sticker-thumb';
+                    
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-sticker-btn';
+                    delBtn.innerHTML = '<i class="fas fa-times"></i>';
+                    delBtn.onclick = function(ex) {
+                        ex.stopPropagation();
+                        wrapper.remove();
+                    };
+                    
+                    wrapper.appendChild(img);
+                    wrapper.appendChild(delBtn);
+                    gallery.appendChild(wrapper);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 포스터 위에 모바일 터치가 가능한 스티커 객체 생성
+        function addStickerToCanvas(imgSrc) {
+            const canvas = document.getElementById('movie-poster');
+            const stickerElement = document.createElement('div');
+            stickerElement.className = 'placed-sticker';
+            stickerElement.style.left = '185px';
+            stickerElement.style.top = '260px';
+            stickerElement.style.width = '80px';
+            stickerElement.dataset.scale = 80;
+            stickerElement.dataset.rotate = 0;
+            stickerElement.dataset.zIndex = 10;
+            stickerElement.style.zIndex = 10;
+            
+            const img = document.createElement('img');
+            img.src = imgSrc;
+            stickerElement.appendChild(img);
+            
+            // [PC] 마우스 드래그 시작 이벤트
+            stickerElement.addEventListener('mousedown', function(e) {
+                e.stopPropagation();
+                startDrag(e.clientX, e.clientY, stickerElement);
+            });
+
+            // [모바일] 터치 드래그 시작 이벤트
+            stickerElement.addEventListener('touchstart', function(e) {
+                e.stopPropagation();
+                if(e.touches.length === 1) {
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY, stickerElement);
+                }
+            }, { passive: false });
+
+            canvas.appendChild(stickerElement);
+            selectSticker(stickerElement);
+        }
+
+        // 공통 드래그 시작 로직 계산
+        function startDrag(clientX, clientY, element) {
+            selectSticker(element);
+            isDragging = true;
+            
+            // 모바일 CSS Scale 조절값 보정 적용 추출
+            const canvas = document.getElementById('movie-poster');
+            const rect = canvas.getBoundingClientRect();
+            const currentScale = rect.width / canvas.clientWidth; 
+
+            startX = (clientX - rect.left) / currentScale - element.offsetLeft;
+            startY = (clientY - rect.top) / currentScale - element.offsetTop;
+        }
+
+        function selectSticker(element) {
+            deselectAllStickers();
+            activeSticker = element;
+            activeSticker.classList.add('selected');
+            
+            document.getElementById('sticker-control-panel').style.display = 'flex';
+            document.getElementById('scale-slider').value = activeSticker.dataset.scale;
+            document.getElementById('rotate-slider').value = activeSticker.dataset.rotate;
+        }
+
+        function deselectAllStickers(e) {
+            if (e && e.target.closest('.placed-sticker')) return;
+            document.querySelectorAll('.placed-sticker').forEach(st => st.classList.remove('selected'));
+            activeSticker = null;
+            document.getElementById('sticker-control-panel').style.display = 'none';
+        }
+
+        // 글로벌 이동 추적 리스너 (PC 마우스이동 + 모바일 손가락 터치이동 병합 통합형)
+        function handleMove(clientX, clientY) {
+            if (!isDragging || !activeSticker) return;
+            
+            const canvas = document.getElementById('movie-poster');
+            const rect = canvas.getBoundingClientRect();
+            const currentScale = rect.width / canvas.clientWidth;
+
+            let canvasX = (clientX - rect.left) / currentScale;
+            let canvasY = (clientY - rect.top) / currentScale;
+
+            let newX = canvasX - startX;
+            let newY = canvasY - startY;
+            
+            if (newX < -40) newX = -40;
+            if (newX > canvas.clientWidth - 40) newX = canvas.clientWidth - 40;
+            if (newY < -40) newY = -40;
+            if (newY > canvas.clientHeight - 40) newY = canvas.clientHeight - 40;
+            
+            activeSticker.style.left = newX + 'px';
+            activeSticker.style.top = newY + 'px';
+        }
+
+        document.addEventListener('mousemove', function(e) {
+            handleMove(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            if (isDragging && activeSticker) {
+                e.preventDefault(); // 스티커 이동 시 화면 전체 스크롤 현상 방지 차단
+                handleMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        function stopDrag() { isDragging = false; }
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchend', stopDrag);
+
+        function controlSticker() {
+            if (!activeSticker) return;
+            const scale = document.getElementById('scale-slider').value;
+            const rotate = document.getElementById('rotate-slider').value;
+            
+            activeSticker.dataset.scale = scale;
+            activeSticker.dataset.rotate = rotate;
+            
+            activeSticker.style.width = scale + 'px';
+            activeSticker.style.transform = `rotate(${rotate}deg)`;
+        }
+
+        function adjustLayer(direction) {
+            if (!activeSticker) return;
+            let currentZ = parseInt(activeSticker.dataset.zIndex);
+            currentZ = (direction === 'forward') ? currentZ + 1 : Math.max(4, currentZ - 1);
+            activeSticker.dataset.zIndex = currentZ;
+            activeSticker.style.zIndex = currentZ;
+        }
+
+        function deleteSelectedSticker() {
+            if (activeSticker) { activeSticker.remove(); deselectAllStickers(); }
+        }
+
+        function connectGithub() {
+            alert("✨ 깃허브 가상 데이터 로딩 연동 완료!");
+            document.getElementById('input-title').value = "GILDONG-PROJECT-CORE";
+            document.getElementById('input-credits').value = "DIRECTED BY GILDONG-KIM  •  STARRING PAIR-PARTNER  •  COMMITS COUNT 147  •  STATUS MERGED";
+            updateText();
+        }
+
+        function downloadPoster() {
+            deselectAllStickers();
+            const poster = document.getElementById('movie-poster');
+            
+            // 이미지 렌더링 전 강제로 모바일 축소 스케일 트랜스폼 일시 해제 처리 보정
+            const originalTransform = poster.style.transform;
+            poster.style.transform = "none";
+
+            html2canvas(poster, {
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#000000',
+                scale: 2 // 다운로드 이미지 해상도를 선명하게 2배 높임
+            }).then(canvas => {
+                poster.style.transform = originalTransform; // 해제했던 축소 스케일 원복
+                const link = document.createElement('a');
+                link.download = 'pair-programming-movie-poster.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }).catch(err => {
+                poster.style.transform = originalTransform;
+                alert("포스터 이미지 저장 실패. 다시 시도해 주세요.");
+            });
+        }
+    </script>
+</body>
+</html>
